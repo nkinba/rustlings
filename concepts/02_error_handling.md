@@ -11,6 +11,22 @@ enum Result<T, E> {
 }
 ```
 
+## 에러 전파 (Error Propagation)
+
+함수가 에러를 직접 처리하지 않고, **호출한 함수에게 에러를 넘기는 것**입니다.
+
+```
+main()
+  └─ read_config()
+       └─ File::open() ← 에러 발생!
+
+       ↑ Err(e) 반환 (전파)
+  ↑ Err(e) 반환 (전파)
+main()에서 최종 처리
+```
+
+**전파** = "나는 이 에러를 어떻게 처리할지 모르겠으니, 나를 호출한 쪽에서 결정해라"
+
 ## ? 연산자
 > 관련 문제: `exercises/13_error_handling/errors2.rs`, `errors3.rs`
 
@@ -206,6 +222,65 @@ enum MyError {
     Parse(#[from] ParseIntError),  // From 자동 구현
 }
 ```
+
+## unwrap vs expect
+> 관련 문제: `exercises/10_modules/modules3.rs`
+
+둘 다 `Result`/`Option`에서 값을 추출하고, 실패 시 **panic**합니다.
+
+### 차이점: 에러 메시지
+
+```rust
+let file = File::open("config.txt");
+
+// unwrap: 기본 에러 메시지
+file.unwrap();
+// 출력: called `Result::unwrap()` on an `Err` value: Os { code: 2, ... }
+
+// expect: 커스텀 메시지 추가
+file.expect("config.txt 파일이 필요합니다");
+// 출력: config.txt 파일이 필요합니다: Os { code: 2, ... }
+```
+
+| | `unwrap` | `expect` |
+|--|----------|----------|
+| 성공 시 | 값 반환 | 값 반환 |
+| 실패 시 | panic (기본 메시지) | panic (커스텀 메시지) |
+| 디버깅 | 어려움 | **왜** 실패했는지 알기 쉬움 |
+
+### 언제 사용?
+
+```rust
+// unwrap: 절대 실패하지 않는다고 확신할 때
+let num: i32 = "42".parse().unwrap();
+
+// expect: 실패 가능성이 있고, 이유를 명시하고 싶을 때
+let config = File::open("config.txt")
+    .expect("설정 파일이 존재해야 합니다");
+
+// 권장: 프로덕션에서는 ?로 에러 전파
+let config = File::open("config.txt")?;
+```
+
+## unwrap_or vs unwrap_or_else
+
+```rust
+// unwrap_or: 기본값이 항상 평가됨
+file_result.unwrap_or(default_file)
+
+// unwrap_or_else: 에러일 때만 클로저 실행
+file_result.unwrap_or_else(|e| {
+    eprintln!("Error: {e}");
+    default_file
+})
+```
+
+| 메서드 | 기본값 평가 |
+|--------|-------------|
+| `unwrap_or(v)` | **항상** |
+| `unwrap_or_else(f)` | **Err/None일 때만** |
+
+성능이 중요하거나 기본값 생성 비용이 클 때 `unwrap_or_else`를 사용합니다.
 
 ## 요약: 에러 처리 선택 가이드
 

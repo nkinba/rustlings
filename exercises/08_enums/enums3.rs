@@ -22,12 +22,12 @@ struct State {
 }
 
 impl State {
-    fn resize(&mut self, width: u64, height: u64) {
+    const fn resize(&mut self, width: u64, height: u64) {
         self.width = width;
         self.height = height;
     }
 
-    fn move_position(&mut self, point: Point) {
+    const fn move_position(&mut self, point: Point) {
         self.position = point;
     }
 
@@ -35,17 +35,34 @@ impl State {
         self.message = s;
     }
 
-    fn change_color(&mut self, red: u8, green: u8, blue: u8) {
+    const fn change_color(&mut self, red: u8, green: u8, blue: u8) {
         self.color = (red, green, blue);
     }
 
-    fn quit(&mut self) {
+    const fn quit(&mut self) {
         self.quit = true;
     }
 
     fn process(&mut self, message: Message) {
         // TODO: Create a match expression to process the different message
         // variants using the methods defined above.
+        match message {
+            Message::Resize { width, height } => {
+                self.resize(width, height);
+            },
+            Message::ChangeColor(r, g, b) => {
+                self.change_color(r, g, b);
+            },
+            Message::Echo(string) => {
+                self.echo(string);
+            },
+            Message::Move(point) => {
+                self.move_position(point);
+            },
+            Message::Quit => {
+                self.quit();
+            }
+        }
     }
 }
 

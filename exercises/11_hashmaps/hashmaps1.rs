@@ -8,12 +8,16 @@ use std::collections::HashMap;
 
 fn fruit_basket() -> HashMap<String, u32> {
     // TODO: Declare the hash map.
-    // let mut basket =
+    let mut basket = HashMap::new();
 
     // Two bananas are already given for you :)
     basket.insert(String::from("banana"), 2);
 
     // TODO: Put more fruits in your basket.
+    basket.insert(String::from("apple"), 5);
+    basket.insert(String::from("jamai"), 4);
+    basket.insert(String::from("ham"), 1);
+    basket.insert(String::from("banana"), 3);
 
     basket
 }
@@ -30,6 +34,7 @@ mod tests {
     fn at_least_three_types_of_fruits() {
         let basket = fruit_basket();
         assert!(basket.len() >= 3);
+        println!("{basket:#?}");
     }
 
     #[test]

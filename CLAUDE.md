@@ -21,7 +21,8 @@ rustlings/
 │   ├── 13_numeric_methods.md
 │   ├── 14_threads.md
 │   ├── 15_macros.md
-│   └── 16_type_conversions.md
+│   ├── 16_type_conversions.md
+│   └── 17_hashmap_entry.md
 └── CLAUDE.md           # 이 파일
 ```
 
@@ -90,6 +91,8 @@ rustlings/
 - [x] Threads (`thread::spawn`, `JoinHandle`, `Arc<Mutex<T>>`, `mpsc` 채널, DST)
 - [x] Macros (`#[macro_use]`, `#[macro_export]`, 매크로 가시성, 컴파일 순서)
 - [x] Type Conversions (`From`, `TryFrom`, `FromStr`, `AsRef`, `AsMut`, 슬라이스 패턴 매칭)
+- [x] HashMap Entry API (`entry`, `or_insert`, `or_insert_with`, `or_default`, lazy evaluation)
+- [x] Closures (`Fn`, `FnMut`, `FnOnce`, 클로저 문법, 환경 캡처, 제로 코스트 추상화)
 
 ## Commands
 

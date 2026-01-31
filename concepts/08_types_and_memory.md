@@ -473,3 +473,149 @@ println!("{:?}", data);  // ✅ 원본 유지
 | `fn f(x: T)` | 이동 (move) | ❌ 사용 불가 |
 | `fn f(x: &T)` | 빌림 (borrow) | ✅ 사용 가능 |
 | `fn f(x: &mut T)` | 가변 빌림 | ✅ 사용 가능 |
+
+## 구조체 필드와 소유권
+> 관련 문제: `exercises/07_structs/structs2.rs`
+
+구조체 필드에 접근할 때 **Copy 타입**과 **Move 타입**의 동작이 다릅니다.
+
+### Copy vs Move 필드
+
+```rust
+struct Order {
+    name: String,      // Move 타입
+    year: u32,         // Copy 타입
+    count: u32,        // Copy 타입
+}
+
+let order_template = Order {
+    name: String::from("Bob"),
+    year: 2019,
+    count: 0
+};
+
+let your_order = Order {
+    name: String::from("Alice"),  // 새 String 생성
+    year: order_template.year,     // Copy됨 (u32)
+    count: 1,
+};
+
+// order_template 여전히 사용 가능 ✅
+// (name 필드를 사용하지 않았으므로)
+```
+
+### 부분 이동 (Partial Move)
+
+Move 타입 필드를 사용하면 **부분 이동** 상태가 됩니다:
+
+```rust
+let your_order = Order {
+    name: order_template.name,  // String move!
+    year: order_template.year,
+    count: 1,
+};
+
+// order_template 전체 사용 불가 ❌
+// order_template.name 사용 불가 ❌
+// order_template.year도 사용 불가 ❌ (부분 이동 상태)
+```
+
+| 상황 | 구조체 상태 |
+|------|-------------|
+| Copy 필드만 접근 | ✅ 완전히 유효 |
+| Move 필드 접근 | ❌ 부분 이동 → 전체 사용 불가 |
+
+## 메서드 호출과 자동 참조 (Auto-ref)
+
+### `&self`의 의미
+
+`impl` 대상에 따라 `&self` 타입이 결정됩니다:
+
+```rust
+impl ToOwned for [T] {
+    fn to_owned(&self) -> Vec<T>
+    //          ^^^^^ &[T] 타입
+}
+```
+
+| impl 대상 | `self` | `&self` | `&mut self` |
+|-----------|--------|---------|-------------|
+| `[T]` | `[T]` | `&[T]` | `&mut [T]` |
+| `String` | `String` | `&String` | `&mut String` |
+
+### 자동 참조 동작
+
+`.` 연산자 사용 시 컴파일러가 메서드 시그니처에 맞게 **자동으로 참조를 추가**합니다:
+
+```rust
+struct A { data: i32 }
+
+impl A {
+    fn borrow(&self) { }
+    fn borrow_mut(&mut self) { }
+    fn consume(self) { }
+}
+
+let mut a = A { data: 42 };
+
+a.borrow();     // 자동으로 (&a).borrow()
+a.borrow_mut(); // 자동으로 (&mut a).borrow_mut()
+a.consume();    // a가 그대로 move됨
+```
+
+## match에서의 소유권 이동
+
+**Move는 함수 호출에만 국한되지 않습니다.** 값이 새 변수에 바인딩될 때마다 발생합니다.
+
+### 바인딩이 발생하는 경우
+
+```rust
+// 1. let 바인딩
+let b = a;  // move
+
+// 2. match 패턴 바인딩
+match optional_point {
+    Some(p) => ...,  // p에 바인딩 → move!
+}
+
+// 3. if let / while let
+if let Some(x) = option { }  // move
+
+// 4. for 루프
+for item in vec { }  // 각 item이 move됨
+```
+
+### ref 패턴으로 참조 바인딩
+> 관련 문제: `exercises/12_options/options3.rs`
+
+`ref`는 값을 move하지 않고 **참조를 생성**합니다:
+
+```rust
+let optional_point = Some(Point { x: 100, y: 200 });
+
+// ❌ p에 Point가 move됨
+match optional_point {
+    Some(p) => println!("{}, {}", p.x, p.y),
+    _ => {}
+}
+// optional_point 사용 불가!
+
+// ✅ ref로 참조만 가져옴
+match optional_point {
+    Some(ref p) => println!("{}, {}", p.x, p.y),  // p: &Point
+    _ => {}
+}
+// optional_point 여전히 사용 가능!
+
+// ✅ 또는 참조로 매칭
+match &optional_point {
+    Some(p) => ...,  // p: &Point (자동으로 참조)
+    _ => {}
+}
+```
+
+| 패턴 | `p`의 타입 | 원본 상태 |
+|------|-----------|----------|
+| `Some(p)` | `Point` | move됨 |
+| `Some(ref p)` | `&Point` | 유효함 |
+| `&Some(p)` (참조 매칭) | `&Point` | 유효함 |

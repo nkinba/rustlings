@@ -1,6 +1,6 @@
 DON'T EDIT THIS FILE!
 
-quiz3
+intro2
 
 intro1
 quiz1
@@ -11,9 +11,25 @@ move_semantics2
 move_semantics3
 move_semantics4
 move_semantics5
+structs1
+structs2
+structs3
+enums1
+enums2
+enums3
+strings1
+strings2
+strings3
+strings4
+modules1
+modules2
+modules3
+hashmaps1
+hashmaps2
+hashmaps3
 options1
 options2
-errors1
+options3
 errors2
 errors3
 errors4
@@ -26,6 +42,7 @@ traits2
 traits3
 traits4
 traits5
+quiz3
 lifetimes1
 lifetimes2
 lifetimes3

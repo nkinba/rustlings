@@ -223,3 +223,106 @@ struct Point {
 | `Eq` | 완전 동등성 (NaN 제외) |
 | `Hash` | 해시맵 키 사용 |
 | `Default` | `Default::default()` |
+
+## 클로저 트레이트: Fn, FnMut, FnOnce
+> 관련 문제: `exercises/11_hashmaps/hashmaps3.rs`
+
+클로저가 캡처한 변수를 **어떻게 사용하는지**에 따라 구분됩니다.
+
+### 클로저 문법
+
+```rust
+|매개변수| 본문
+
+// 예시
+|| println!("Hello")           // 매개변수 없음
+|x| x + 1                      // 매개변수 1개
+|a, b| a + b                   // 매개변수 2개
+|x: i32| -> i32 { x + 1 }      // 타입 명시
+```
+
+### 세 가지 클로저 트레이트
+
+```rust
+// FnOnce: 캡처한 값을 소비 (1번만 호출 가능)
+let s = String::from("hello");
+let consume = || drop(s);
+consume();  // ✅
+consume();  // ❌ 다시 호출 불가
+
+// FnMut: 캡처한 값을 변경
+let mut count = 0;
+let mut increment = || count += 1;
+increment();  // ✅
+increment();  // ✅ 여러 번 호출 가능
+
+// Fn: 캡처한 값을 읽기만
+let x = 10;
+let read = || println!("{x}");
+read();  // ✅ 여러 번 호출 가능
+read();  // ✅
+```
+
+| 트레이트 | 캡처 방식 | 호출 횟수 | `self` |
+|----------|-----------|-----------|--------|
+| `FnOnce` | 소유권 가져감 | **1번만** | `self` |
+| `FnMut` | 가변 참조 | 여러 번 | `&mut self` |
+| `Fn` | 불변 참조 | 여러 번 | `&self` |
+
+### 계층 구조
+
+```
+FnOnce  ←  FnMut  ←  Fn
+(가장 넓음)      (가장 좁음)
+```
+
+- `Fn`을 구현하면 → `FnMut`, `FnOnce`도 자동 구현
+- `FnMut`을 구현하면 → `FnOnce`도 자동 구현
+
+### 표준 라이브러리에서의 사용
+
+```rust
+// FnOnce: 1번만 호출
+Result::unwrap_or_else<F: FnOnce(E) -> T>(f: F)
+
+// FnMut: 여러 요소에 반복 호출
+Iterator::map<F: FnMut(T) -> U>(f: F)
+Iterator::filter<F: FnMut(&T) -> bool>(f: F)
+```
+
+### 클로저 vs 일반 함수 성능
+
+**대부분의 경우 동일합니다** (제로 코스트 추상화):
+
+```rust
+// 컴파일 후 거의 동일한 기계어 생성
+vec.iter().map(|x| x + 1)
+vec.iter().map(add_one)
+```
+
+| 방식 | 디스패치 | 성능 |
+|------|----------|------|
+| 정적 (`impl Fn`, 제네릭) | 컴파일 타임 | 빠름 (인라인 가능) |
+| 동적 (`dyn Fn`) | 런타임 | vtable 오버헤드 |
+
+### 클로저의 특징: 환경 캡처
+
+일반 함수는 외부 변수를 캡처할 수 없지만, 클로저는 가능:
+
+```rust
+let multiplier = 3;
+let multiply = |x| x * multiplier;  // multiplier 캡처
+println!("{}", multiply(5));  // 15
+```
+
+### Fn 트레이트 정의 위치
+
+키워드가 아닌 **표준 라이브러리 트레이트**입니다:
+
+```rust
+std::ops::Fn
+std::ops::FnMut
+std::ops::FnOnce
+```
+
+Prelude에 포함되어 `use` 없이 사용 가능합니다.
